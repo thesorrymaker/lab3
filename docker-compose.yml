@@ -1,0 +1,27 @@
+services:
+  cloud-broker:
+    image: eclipse-mosquitto:latest
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+
+  fog-node:
+    image: nodered/node-red:latest
+    ports:
+      - "1880:1880"
+    depends_on:
+      - cloud-broker
+
+  edge-sensor:
+    image: python:3.11-alpine
+    volumes:
+      - ./sensor.py:/sensor.py
+    command: >
+      sh -c "pip install paho-mqtt &&
+             echo 'Waiting for the MQTT service to start...' &&
+             sleep 10 &&
+             python /sensor.py"
+    depends_on:
+      - cloud-broker
+      - fog-node
